@@ -77,6 +77,8 @@ export type ItemsSource = { $comment?: string; items: Record<string, unknown>[] 
  *   functions file is `.transform((value) => fn(value))`, both on the whole value.
  * - `nullable`, `required` (a field's boolean: `true` required, `false` the default), `default` (`.default`),
  *   `fallback` (`.catch`), `hint` (`.describe`).
+ * - `readOnly` (server-managed) and `examples` (sample values of an open vocabulary) are JSON Schema keywords: with
+ *   either, the hint goes in one `.meta({ description, readOnly, examples })`.
  */
 export type Spec = {
   id: string;
@@ -100,18 +102,23 @@ export type Spec = {
   default?: unknown;
   fallback?: unknown;
   hint?: string;
+  readOnly?: boolean;
+  examples?: unknown[];
   $comment?: string;
   $off?: boolean;
 };
 
 /**
  * A `<name>.json` struct: `extends` another struct (only its `pick`ed fields, all optional when `partial`), then its
- * own fields; `loose` keeps unknown keys, `strict` rejects them.
+ * own fields; `loose` keeps unknown keys, `strict` rejects them, `catchall` checks them against a struct, primitive or
+ * intrinsic id. A `title` makes it a document: `title` and `description` go in its `.meta()` (JSON Schema).
  */
 export type Struct = {
+  title?: string;
   description?: string;
   loose?: boolean;
   strict?: boolean;
+  catchall?: string;
   extends?: string;
   pick?: string[];
   partial?: boolean;

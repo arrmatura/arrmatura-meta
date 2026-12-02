@@ -32,6 +32,12 @@ const limitCalls = ({ min, max, exclusiveMin, exclusiveMax, pattern, message }: 
     pattern === undefined ? "" : `.regex(/${literalBody(pattern)}/${message ? `, ${JSON.stringify(message)}` : ""})`,
   ].join("");
 
+/** The hint, as `.describe`; with `readOnly` or `examples`, all three as one `.meta`. */
+const describe = ({ hint, readOnly, examples }: Spec) => {
+  if (readOnly === undefined && examples === undefined) return hint ? `.describe(${JSON.stringify(hint)})` : "";
+  return `.meta(${JSON.stringify({ description: hint, readOnly, examples })})`;
+};
+
 /**
  * Compiles specs of `model` to Zod source. It collects what the source names, for the module's imports: `enums`
  * (`Z<Name>` of the enum module), `refs` (`Z<Name>` of a struct or primitive) and `code` (ids of `functions.json`).
@@ -131,9 +137,9 @@ export function createSpecCompiler({ primitives, structs, functions }: Model) {
       field && spec.required !== true && spec.default === undefined ? ".optional()" : "",
       spec.fallback === undefined ? "" : `.catch(${JSON.stringify(spec.fallback)})`,
       spec.default === undefined ? "" : `.default(${JSON.stringify(spec.default)})`,
-      spec.hint ? `.describe(${JSON.stringify(spec.hint)})` : "",
+      describe(spec),
     ].join("");
   };
 
-  return { specExpr, named, enums, refs, code };
+  return { specExpr, named, unionPart, enums, refs, code };
 }

@@ -23,7 +23,7 @@ const namesOf = (spec: Spec) => [
  * Generates a Zod module from `.meta`: per custom primitive of `primitivesFile` and per data-shape struct of
  * `sourceDir`, `export const Z<Name>` and its `T<Name>`, ordered so every schema follows the ones it names. A struct is
  * `z.object({…})` (`z.looseObject`/`z.strictObject` when `loose`/`strict`), or `Z<Parent>.pick({…}).partial().extend({…})`
- * when it `extends`. A struct whose fields carry `Forma` display keys is a form: it throws, naming `.meta/forms`. `enum` specs import
+ * when it `extends`; then `.catchall(…)` when it has a `catchall`, and `.meta({ title, description })` when a `title`. A struct whose fields carry `Forma` display keys is a form: it throws, naming `.meta/forms`. `enum` specs import
  * `Z<TypeSpec>` from the enum module beside it (`arrmatura-meta`), `refine` functions and code schemas from their module. The importing
  * project provides `zod` and those modules. A malformed file throws, naming it. The full spec: `Spec` of `types.ts`.
  *
@@ -45,7 +45,7 @@ export function generateStructs({
 }) {
   const model = readModel({ structsDir: sourceDir, primitivesFile, functionsFile });
   const { primitives, structs, functions } = model;
-  const { specExpr, enums, code } = createSpecCompiler(model);
+  const { specExpr, unionPart, enums, code } = createSpecCompiler(model);
 
   const primitiveLines = (primitive: Spec) => [
     ...docLines(primitive.$comment),
@@ -66,7 +66,11 @@ export function generateStructs({
         ...docLines(field.$comment, { indent: "  " }),
         `  ${field.id}: ${specExpr(`${name}.${field.id}`, field, true)},`,
       ]);
-    const tail = struct.extends && struct.loose ? ".loose()" : struct.extends && struct.strict ? ".strict()" : "";
+    const tail = [
+      struct.extends && struct.loose ? ".loose()" : struct.extends && struct.strict ? ".strict()" : "",
+      struct.catchall ? `.catchall(${unionPart(`${name}.catchall`, struct.catchall)})` : "",
+      struct.title ? `.meta(${JSON.stringify({ title: struct.title, description: struct.description })})` : "",
+    ].join("");
     const open = body.length
       ? [`export const Z${capitalize(name)} = ${head}({`, ...body, `})${tail};`]
       : [`export const Z${capitalize(name)} = ${head}({})${tail};`];
@@ -81,7 +85,9 @@ export function generateStructs({
     state.set(name, "visiting");
     const primitive = primitives.get(name);
     const struct = structs.get(name);
-    const deps = primitive ? namesOf(primitive) : [struct?.extends, ...(struct?.fields ?? []).flatMap(namesOf)];
+    const deps = primitive
+      ? namesOf(primitive)
+      : [struct?.extends, struct?.catchall, ...(struct?.fields ?? []).flatMap(namesOf)];
     for (const dep of deps) if (dep && (primitives.has(dep) || structs.has(dep))) visit(dep);
     state.set(name, "done");
     if (primitive) blocks.push(primitiveLines(primitive));

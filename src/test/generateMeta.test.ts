@@ -107,7 +107,7 @@ describe("generateMeta", () => {
     generateMeta({ metaDir: metaDir(), outDir: outDir() });
     const api = read("testContract.ts");
     expect(api).toContain(
-      'import { z } from "zod";\nimport { ZGender } from "./enums-types.ts";\nimport { ZByGender } from "./structs.ts";'
+      'import { z } from "zod";\nimport { ZGender } from "./enums-types";\nimport { ZByGender } from "./structs";'
     );
     expect(api).toContain("/**\n * The test API.\n */\nexport const TEST_CONTRACT = {");
     expect(api).toContain(
@@ -126,9 +126,7 @@ describe("generateMeta", () => {
     generateMeta({ metaDir: metaDir(), outDir: outDir() });
     expect(read("structs.ts")).toContain('import { ZGrant } from "./grants.ts";');
     expect(read("structs.ts")).toContain("grant: ZGrant.nullable(),");
-    expect(read("contract.ts")).toContain(
-      'import { ZGrant } from "./grants.ts";\nimport { ZToken } from "./structs.ts";'
-    );
+    expect(read("contract.ts")).toContain('import { ZGrant } from "./grants.ts";\nimport { ZToken } from "./structs";');
     expect(read("contract.ts")).not.toContain("zod");
   });
 
@@ -144,3 +142,24 @@ describe("generateMeta", () => {
     expect(() => generateMeta({ metaDir: metaDir(), outDir: outDir() })).toThrow("forms.json: an API takes the name");
   });
 });
+  it("writes readOnly and examples as JSON Schema meta, a document's title, and a catchall", () => {
+    put("primitives.json", { items: [{ id: "scalar", type: "union", typeSpec: "string|number" }] });
+    put("structs/site.json", {
+      title: "Site",
+      description: "One site.",
+      catchall: "scalar",
+      fields: [
+        { id: "region", hint: "Region", examples: ["NORTH"] },
+        { id: "ts", type: "number", hint: "Stamp", readOnly: true },
+        { id: "name", hint: "Name" },
+      ],
+    });
+    generateMeta({ metaDir: metaDir(), outDir: outDir() });
+    const structs = read("structs.ts");
+    expect(structs).toContain('region: z.string().optional().meta({"description":"Region","examples":["NORTH"]}),');
+    expect(structs).toContain('ts: z.number().optional().meta({"description":"Stamp","readOnly":true}),');
+    expect(structs).toContain('name: z.string().optional().describe("Name"),');
+    expect(structs).toContain('}).catchall(ZScalar).meta({"title":"Site","description":"One site."});');
+    expect(() => new Bun.Transpiler({ loader: "ts" }).transformSync(structs)).not.toThrow();
+  });
+
