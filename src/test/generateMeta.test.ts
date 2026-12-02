@@ -35,6 +35,7 @@ describe("generateMeta", () => {
       "enums-types.ts",
       "enums.ts",
       "forms.ts",
+      "index.ts",
       "strings.ts",
       "structs.ts",
     ]);
@@ -49,6 +50,30 @@ describe("generateMeta", () => {
     generateMeta({ metaDir: metaDir(), outDir: outDir(), lang: "nl" });
     expect(readdirSync(outDir()).sort()).toEqual(["nl.enums.ts", "nl.forms.ts", "nl.strings.ts"]);
     expect(read("nl.forms.ts")).toContain('{ id: "name", name: "Naam" }');
+  });
+
+  it("writes the barrel index.ts over every module of the run, APIs too", () => {
+    rmSync(join(metaDir(), "forms"), { recursive: true });
+    put("apis/contract.json", { items: [{ id: "ping", input: "byGender", output: "byGender" }] });
+    generateMeta({ metaDir: metaDir(), outDir: outDir() });
+    const lines = read("index.ts")
+      .split("\n")
+      .filter((line) => line.startsWith("export"));
+    expect(lines).toEqual([
+      'export * from "./contract";',
+      'export * from "./enums";',
+      'export * from "./enums-types";',
+      'export * from "./strings";',
+      'export * from "./structs";',
+    ]);
+  });
+
+  it("keeps a hand-written index.ts", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    mkdirSync(outDir(), { recursive: true });
+    writeFileSync(join(outDir(), "index.ts"), 'export * from "./consts";\n');
+    generateMeta({ metaDir: metaDir(), outDir: outDir() });
+    expect(read("index.ts")).toBe('export * from "./consts";\n');
   });
 
   it("skips a missing source", () => {
@@ -130,18 +155,6 @@ describe("generateMeta", () => {
     expect(read("contract.ts")).not.toContain("zod");
   });
 
-  it("names an API's schema the model lacks", () => {
-    put("apis/contract.json", { items: [{ id: "Get", input: "nothing", output: "byGender" }] });
-    expect(() => generateMeta({ metaDir: metaDir(), outDir: outDir() })).toThrow(
-      'contract.Get.input: "nothing" is no struct, primitive or schema of functions.json'
-    );
-  });
-
-  it("refuses an API named after a generated module", () => {
-    put("apis/forms.json", { items: [] });
-    expect(() => generateMeta({ metaDir: metaDir(), outDir: outDir() })).toThrow("forms.json: an API takes the name");
-  });
-});
   it("writes readOnly and examples as JSON Schema meta, a document's title, and a catchall", () => {
     put("primitives.json", { items: [{ id: "scalar", type: "union", typeSpec: "string|number" }] });
     put("structs/site.json", {
@@ -163,3 +176,15 @@ describe("generateMeta", () => {
     expect(() => new Bun.Transpiler({ loader: "ts" }).transformSync(structs)).not.toThrow();
   });
 
+  it("names an API's schema the model lacks", () => {
+    put("apis/contract.json", { items: [{ id: "Get", input: "nothing", output: "byGender" }] });
+    expect(() => generateMeta({ metaDir: metaDir(), outDir: outDir() })).toThrow(
+      'contract.Get.input: "nothing" is no struct, primitive or schema of functions.json'
+    );
+  });
+
+  it("refuses an API named after a generated module", () => {
+    put("apis/forms.json", { items: [] });
+    expect(() => generateMeta({ metaDir: metaDir(), outDir: outDir() })).toThrow("forms.json: an API takes the name");
+  });
+});

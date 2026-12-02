@@ -17,7 +17,7 @@ A project lists it as `"arrmatura-meta": "file://../../libs/arrmatura-meta"` in 
 
 ## The model (`.meta`)
 
-Every project keeps its model as data in `.meta/` and generates its code with one command, `arrmatura-meta [outDir]` (default `generated`), which writes Zod modules too, so the project lists `zod`: an npm script `codegen:meta`, `start:meta` its `-- --watch`, and `check:fresh` (`arrmatura-support check-fresh codegen:meta <outDir files>`) first in `gates`. The generators live in `src/`, one per module, their shared helpers in `src/impl/` (the header and write, comment lines, the `{ items }` check); `src/generateMeta.ts` runs those whose source exists. A malformed source file throws, naming the file.
+Every project keeps its model as data in `.meta/` and generates its code with one command, `arrmatura-meta [outDir]` (default `generated`), which writes Zod modules too, so the project lists `zod`: an npm script `codegen:meta`, `start:meta` its `-- --watch`, and `codegen:meta` at the end of `postinstall` and first in `gates`; `/generated/` is in `.gitignore`. Beside the modules it writes the barrel `index.ts` (`export *` of each), unless a hand-written `index.ts` is there. The generators live in `src/`, one per module, their shared helpers in `src/impl/` (the header and write, comment lines, the `{ items }` check); `src/generateMeta.ts` runs those whose source exists. A malformed source file throws, naming the file.
 
 | Source | Holds | Module in `outDir` | Read as |
 | --- | --- | --- | --- |

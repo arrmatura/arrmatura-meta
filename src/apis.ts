@@ -21,7 +21,8 @@ const key = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.str
  * output }, … } as const`. An API is `{ $comment?, items }`, one item per operation: its `id`, its own keys written as
  * they are (a route, a hint), and the schemas of its `input` and `output`. A schema is a name (a struct, a primitive or
  * a schema of `functions.json`) or a spec without `id` (`{ type: "object", typeSpec: "item", isMulti: true }`). The
- * `$comment`s become doc comments. A name the model lacks, or an API named after a generated module, throws.
+ * `$comment`s become doc comments. A name the model lacks, or an API named after a generated module, throws. Returns
+ * the names of the modules it wrote.
  *
  * @param sourceDir The folder of `.json` APIs, scanned flat.
  * @param structsDir, primitivesFile, functionsFile The model the schemas name (`readModel`).
@@ -41,7 +42,9 @@ export function generateApis({
   outDir: string;
 }) {
   const model = readModel({ structsDir, primitivesFile, functionsFile });
+  const names: string[] = [];
   for (const [name, data] of readJsonFiles(sourceDir)) {
+    names.push(name);
     if (TAKEN.has(name)) throw new Error(`${name}.json: an API takes the name of a generated module`);
     const { $comment, items } = itemsSource(`${name}.json`, data);
     const { specExpr, named, enums, refs, code } = createSpecCompiler(model);
@@ -71,4 +74,5 @@ export function generateApis({
       count: items.length,
     });
   }
+  return names;
 }
