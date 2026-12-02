@@ -1,0 +1,11 @@
+{
+  "id": "arrmatura-meta",
+  "name": "Arrmatura Meta",
+  "description": "The project model generator shared by the sibling projects",
+  "status": "active",
+  "domain": "dev",
+  "symbol": "🧬",
+  "type": "lib",
+  "startDate": "2026-12-02",
+  "repoUrl": "https://github.com/arrmatura/arrmatura-meta"
+}

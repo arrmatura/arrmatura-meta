@@ -1,0 +1,44 @@
+# Arrmatura Meta
+
+Arrmatura Meta is the project model generator: it turns a project's `.meta` data into its enum, form, string and Zod modules.
+
+## Purpose
+
+Give every sibling project one model format and one generator, so no project writes its vocabularies, forms, strings or data shapes as code.
+
+## Use
+
+A project lists it as `"arrmatura-meta": "file://../../libs/arrmatura-meta"` in its `devDependencies` (a library in `libs/`: `file:../arrmatura-meta`). It is private and unpublished.
+
+| Export | What |
+| --- | --- |
+| `arrmatura-meta [outDir] [flags]` | The command: generates the project's model code from `.meta` into `outDir` (default `generated`). See [the model](#the-model-meta). |
+| `FormField` | One field of a form: the type the generated `forms.ts` is checked against (`src/types.ts`). |
+
+## The model (`.meta`)
+
+Every project keeps its model as data in `.meta/` and generates its code with one command, `arrmatura-meta [outDir]` (default `generated`), which writes Zod modules too, so the project lists `zod`: an npm script `codegen:meta`, `start:meta` its `-- --watch`, and `check:fresh` (`arrmatura-support check-fresh codegen:meta <outDir files>`) first in `gates`. The generators live in `src/`, one per module, their shared helpers in `src/impl/` (the header and write, comment lines, the `{ items }` check); `src/generateMeta.ts` runs those whose source exists. A malformed source file throws, naming the file.
+
+| Source | Holds | Module in `outDir` | Read as |
+| --- | --- | --- | --- |
+| `enums/<name>.json` | A vocabulary: `{ $comment?, items: [{ id, … }] }` | `enums.ts`: `<NAME>_ENUM` rows `as const` (`brainLayers` → `BRAIN_LAYERS_ENUM`), and `ENUMS`, every one by its name; `enums-types.ts`: `Z<Name>` / `T<Name>` | `R.enums.<name>`: `enums: ENUMS` |
+| `forms/<name>.json` | A `Forma` form or table columns: `{ description?, extends?, pick?, partial?, fields }` | `forms.ts`: `forms.<name>`, checked against `FormField` of `arrmatura-meta` | `R.forms.<name>` |
+| `strings/<area>.json` | UI texts: an object, nested groups allowed, no arrays | `strings.ts`: `export const <area>` | `R.<area>.<key>` |
+| `structs/<name>.json`, `primitives.json`, `functions.json` | Data shapes: `{ description?, loose?, strict?, extends?, fields }`; custom primitives; the functions a `refine` names | `structs.ts`: `Z<Name>` / `T<Name>`, dependencies first | Zod schemas, types |
+| `apis/<name>.json` | An API: `{ $comment?, items: [{ id, …, input, output }] }`, one item per operation; its own keys (route, hint) are written as they are | `<name>.ts`: `export const <NAME>` (`contract` → `CONTRACT`) | The server's action table, the typed client |
+
+A struct field or primitive spec is a string by default; `type` is `boolean`/`null`/`number`/`int`/`date`/`isoDate`/`unknown`/`email`/`url`, `primitive`/`object`/`enum` + `typeSpec`, `union` + `typeSpec: "a|b"`, or one `const`; `isMulti` (`minItems`, `maxItems`), `isMap`, `nullable`, `min`/`max`/`exclusiveMin`/`exclusiveMax`/`pattern`/`message`, `protocol` (a `url`'s scheme), `required` (`true`; `false` is the default), `default`, `fallback` (`.catch`), `hint` (`.describe`). `refine` is a `|` pipe: `trim`/`toLowerCase`/`toUpperCase` first, then primitive or struct ids (`.pipe`) and `functions.json` functions (`{ items: [{ id, from }] }`, `.transform`). A struct is `loose`/`strict`, or `extends` a parent (`pick`, `partial`). The full spec: `Spec` in `src/types.ts`.
+
+`functions.json` lists the code the model names, each `{ id, from }`: a function a `refine` step names, or a schema written in code that a struct field (`type: "object"`) or an API names (`ZAccessGrant` from `api-google/shared`). An API's `input` or `output` is a struct or primitive id, a spec without `id` (`{ "type": "object", "typeSpec": "item", "isMulti": true }`, `{ "type": "null" }`), or such a schema.
+
+| Flag | Does |
+| --- | --- |
+| `--meta=<dir>` | The model folder, when it is not `./.meta` (a workspace package: `--meta=../../.meta`). |
+| `--overlay=<lang>` | Writes that language's overlay of `enums`, `forms` and `strings` as `<lang>.<module>.ts`: only the `<key>:<lang>` translations, rows matched by `id`. |
+| `--watch` | Regenerates on every `.json` change under the model folder; a broken file is reported and the watch goes on. |
+
+How a project wires and edits it, and the gotchas: the `arrmatura` skill's [metadata.md](../arrmatura-web/skills/arrmatura/docs/metadata.md).
+
+## Gates
+
+`npm run gates`: dependency check, folder structure, typecheck, lint, tests.

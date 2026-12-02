@@ -1,0 +1,9 @@
+{
+  "extends": "arrmatura-configs/tsconfig.json",
+  "compilerOptions": {
+    "noImplicitAny": false,
+    "types": ["bun"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["index.ts", "bin", "src"]
+}

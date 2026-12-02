@@ -1,0 +1,34 @@
+{
+  "name": "arrmatura-meta",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The project model generator: turns a project's `.meta` data into its enum, form, string and Zod modules",
+  "type": "module",
+  "bin": {
+    "arrmatura-meta": "bin/index.ts"
+  },
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "check:deps": "arrmatura-support check-deps",
+    "check:folders": "arrmatura-support check-folder-structure",
+    "gates": "npm run check:deps && npm run check:folders && npm run typecheck && npm run lint && npm run test",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "typecheck": "tsc",
+    "test": "bun test --isolate",
+    "postinstall": "arrmatura-support link-modules"
+  },
+  "dependencies": {
+    "arrmatura-host": "file:../arrmatura-host",
+    "ultimus": "file:../ultimus"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/bun": "^1.4.5",
+    "arrmatura-configs": "file:../arrmatura-configs",
+    "arrmatura-support": "file:../arrmatura-support",
+    "typescript": "5.9.3"
+  }
+}
