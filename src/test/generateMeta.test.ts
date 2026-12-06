@@ -152,9 +152,8 @@ describe("generateMeta", () => {
     expect(read("structs.ts")).toContain('import { ZGrant } from "./grants.ts";');
     expect(read("structs.ts")).toContain("grant: ZGrant.nullable(),");
     expect(read("api-contract.ts")).toContain(
-      'import { ZGrant } from "./grants.ts";\nimport { ZToken } from "./structs";'
+      'import { ZGrant } from "./grants.ts";\nimport { z } from "zod";\nimport { ZToken } from "./structs";'
     );
-    expect(read("api-contract.ts")).not.toContain("zod");
   });
 
   it("writes readOnly and examples as JSON Schema meta, a document's title, and a catchall", () => {

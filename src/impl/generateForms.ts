@@ -1,6 +1,6 @@
 import { readJsonFiles } from "arrmatura-host/files";
-import { docLines } from "./impl/docLines.ts";
-import { writeGenerated } from "./impl/writeGenerated.ts";
+import { docLines } from "./docLines.ts";
+import { writeGenerated } from "./writeGenerated.ts";
 
 /**
  * One `<name>.json` form. `$`-keys of a field are notes for the generated source, not data:

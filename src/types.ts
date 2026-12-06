@@ -67,7 +67,8 @@ export type ItemsSource = { $comment?: string; items: Record<string, unknown>[] 
  * output (no `id`).
  *
  * - `type`: none is a string; `boolean`/`null`/`number`/`int`/`date` (ISO datetime)/`isoDate`/`unknown`/`email`/`url` are
- *   intrinsic; `primitive`/`object`/`enum` name `typeSpec` (an `object` a struct, or a schema of `functions.json`);
+ *   intrinsic; `primitive`/`object`/`enum` name `typeSpec` (an `object` a struct, or a schema of `functions.json`; an `enum`
+ *   an enum of `.meta/enums`, or a list of its values: `["a", "b"]`);
  *   `union` names `a|b`, each a struct, a primitive or an intrinsic. `const` makes it that one literal value.
  * - `min`/`max` (inclusive), `exclusiveMin`/`exclusiveMax`, `pattern` (+ `message`, also a format's error), `protocol`
  *   (a `url`'s scheme pattern) limit the one value; `isMulti` (`minItems`, `maxItems`)
@@ -83,7 +84,7 @@ export type ItemsSource = { $comment?: string; items: Record<string, unknown>[] 
 export type Spec = {
   id: string;
   type?: string;
-  typeSpec?: string;
+  typeSpec?: string | string[];
   const?: unknown;
   min?: number;
   max?: number;
