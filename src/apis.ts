@@ -10,9 +10,6 @@ import { readModel } from "./impl/readModel.ts";
 import { writeGenerated } from "./impl/writeGenerated.ts";
 import type { Spec } from "./types.ts";
 
-/** The modules the generator writes itself: no API takes their names. */
-const TAKEN = new Set(["enums", "enums-types", "forms", "strings", "structs", "index"]);
-
 /** An object key, quoted unless it is an identifier. */
 const key = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name));
 
@@ -21,7 +18,7 @@ const key = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.str
  * output }, … } as const`. An API is `{ $comment?, items }`, one item per operation: its `id`, its own keys written as
  * they are (a route, a hint), and the schemas of its `input` and `output`. A schema is a name (a struct, a primitive or
  * a schema of `functions.json`) or a spec without `id` (`{ type: "object", typeSpec: "item", isMulti: true }`). The
- * `$comment`s become doc comments. A name the model lacks, or an API named after a generated module, throws. Returns
+ * `$comment`s become doc comments. A name the model lacks throws. Returns
  * the names of the modules it wrote.
  *
  * @param sourceDir The folder of `.json` APIs, scanned flat.
@@ -44,8 +41,7 @@ export function generateApis({
   const model = readModel({ structsDir, primitivesFile, functionsFile });
   const names: string[] = [];
   for (const [name, data] of readJsonFiles(sourceDir)) {
-    names.push(name);
-    if (TAKEN.has(name)) throw new Error(`${name}.json: an API takes the name of a generated module`);
+    names.push(`api-${name}`);
     const { $comment, items } = itemsSource(`${name}.json`, data);
     const { specExpr, named, enums, refs, code } = createSpecCompiler(model);
     const schema = (where: string, value: unknown) => {
@@ -69,7 +65,7 @@ export function generateApis({
     writeGenerated({
       kind: "apis",
       sources: [`${sourceDir}/${name}.json`],
-      outFile: posix.join(outDir, `${name}.ts`),
+      outFile: posix.join(outDir, `api-${name}.ts`),
       body: [imports, "", ...docLines($comment), `export const ${constName(name)} = {`, body, "} as const;"].join("\n"),
       count: items.length,
     });

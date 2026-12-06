@@ -60,7 +60,7 @@ describe("generateMeta", () => {
       .split("\n")
       .filter((line) => line.startsWith("export"));
     expect(lines).toEqual([
-      'export * from "./contract";',
+      'export * from "./api-contract";',
       'export * from "./enums";',
       'export * from "./enums-types";',
       'export * from "./strings";',
@@ -130,7 +130,7 @@ describe("generateMeta", () => {
       ],
     });
     generateMeta({ metaDir: metaDir(), outDir: outDir() });
-    const api = read("testContract.ts");
+    const api = read("api-testContract.ts");
     expect(api).toContain(
       'import { z } from "zod";\nimport { ZGender } from "./enums-types";\nimport { ZByGender } from "./structs";'
     );
@@ -151,8 +151,10 @@ describe("generateMeta", () => {
     generateMeta({ metaDir: metaDir(), outDir: outDir() });
     expect(read("structs.ts")).toContain('import { ZGrant } from "./grants.ts";');
     expect(read("structs.ts")).toContain("grant: ZGrant.nullable(),");
-    expect(read("contract.ts")).toContain('import { ZGrant } from "./grants.ts";\nimport { ZToken } from "./structs";');
-    expect(read("contract.ts")).not.toContain("zod");
+    expect(read("api-contract.ts")).toContain(
+      'import { ZGrant } from "./grants.ts";\nimport { ZToken } from "./structs";'
+    );
+    expect(read("api-contract.ts")).not.toContain("zod");
   });
 
   it("writes readOnly and examples as JSON Schema meta, a document's title, and a catchall", () => {
@@ -181,10 +183,5 @@ describe("generateMeta", () => {
     expect(() => generateMeta({ metaDir: metaDir(), outDir: outDir() })).toThrow(
       'contract.Get.input: "nothing" is no struct, primitive or schema of functions.json'
     );
-  });
-
-  it("refuses an API named after a generated module", () => {
-    put("apis/forms.json", { items: [] });
-    expect(() => generateMeta({ metaDir: metaDir(), outDir: outDir() })).toThrow("forms.json: an API takes the name");
   });
 });
