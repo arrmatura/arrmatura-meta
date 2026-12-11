@@ -25,7 +25,7 @@
     "ultimus": "file:../ultimus"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@types/bun": "^1.4.5",
     "arrmatura-configs": "file:../arrmatura-configs",
     "arrmatura-support": "file:../arrmatura-support",
