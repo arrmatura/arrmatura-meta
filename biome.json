@@ -1,6 +1,6 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
-  "extends": ["arrmatura-configs/biome.base.json"],
+  "extends": ["arrmatura-support/configs/biome.base.json"],
   "files": {
     "includes": ["**", "!**/*.md", "!.claude"]
   }
