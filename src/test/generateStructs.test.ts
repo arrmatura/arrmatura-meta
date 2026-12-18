@@ -64,3 +64,18 @@ it("refuses a cycle and an unknown parent", () => {
   rmSync(join(root, "structs/b.json"));
   expect(run).toThrow('a: extends no struct "b"');
 });
+
+it("pipes a refine step that names a primitive, and writes a fieldless struct", () => {
+  put("primitives.json", { items: [{ id: "code", min: 2 }] });
+  put("structs/item.json", { fields: [{ id: "ref", refine: "trim|code" }] });
+  put("structs/empty.json", { fields: [] });
+  run();
+  const text = read("out/structs.ts");
+  expect(text).toContain("ref: z.string().trim().pipe(ZCode).optional(),");
+  expect(text).toContain("export const ZEmpty = z.object({});");
+});
+
+it("names a model file that is not JSON, with the parser's message", () => {
+  put("primitives.json", "{");
+  expect(run).toThrow(`${join(root, "primitives.json")}: JSON Parse error`);
+});

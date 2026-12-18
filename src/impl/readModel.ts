@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { readJsonFiles } from "arrmatura-host/files";
-import { isRecord } from "ultimus";
+import { errorMessageOf, isRecord } from "ultimus";
 import type { Model, Spec, Struct } from "../types.ts";
 import { itemsSource } from "./itemsSource.ts";
 
@@ -22,8 +22,7 @@ const readItems = <T>(file: string, keys: string[]): T[] => {
   try {
     data = JSON.parse(text);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`${file}: ${message}`, { cause: error });
+    throw new Error(`${file}: ${errorMessageOf(error)}`, { cause: error });
   }
   const { items } = itemsSource(file, data);
   for (const item of items)

@@ -54,23 +54,24 @@ export function createSpecCompiler({ primitives, structs, functions }: Model) {
   const refs = new Set<string>();
   const code = new Set<string>();
 
-  /** `Z<Id>` of a struct or primitive. */
+  /** `Z<Id>` of a struct or primitive; none for any other id. */
   const ref = (id: string) => {
+    if (!structs.has(id) && !primitives.has(id)) return undefined;
     const name = `Z${capitalize(id)}`;
     refs.add(name);
     return name;
   };
 
   const unionPart = (where: string, part: string) => {
-    if (structs.has(part) || primitives.has(part)) return ref(part);
-    const intrinsic = INTRINSIC[part] ?? FORMAT[part]?.("");
-    if (!intrinsic) throw new Error(`${where}: union of unknown "${part}"`);
-    return intrinsic;
+    const schema = ref(part) ?? INTRINSIC[part] ?? FORMAT[part]?.("");
+    if (!schema) throw new Error(`${where}: union of unknown "${part}"`);
+    return schema;
   };
 
   /** A named schema: a struct or primitive id, or a schema of `functions.json`. */
   const named = (where: string, id: string) => {
-    if (structs.has(id) || primitives.has(id)) return ref(id);
+    const shape = ref(id);
+    if (shape) return shape;
     if (!functions.has(id)) throw new Error(`${where}: "${id}" is no struct, primitive or schema of functions.json`);
     code.add(id);
     return id;
@@ -131,7 +132,8 @@ export function createSpecCompiler({ primitives, structs, functions }: Model) {
         : one;
     const refined = rest
       .map((step) => {
-        if (structs.has(step) || primitives.has(step)) return `.pipe(${ref(step)})`;
+        const shape = ref(step);
+        if (shape) return `.pipe(${shape})`;
         if (!functions.has(step))
           throw new Error(`${where}: refine step "${step}" is no struct, primitive or function`);
         code.add(step);
