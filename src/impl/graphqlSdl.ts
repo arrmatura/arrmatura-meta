@@ -99,8 +99,7 @@ export function graphqlSdl(model: Model, enums: Map<string, string[]>, items: Re
 
   /** The type of one value of `spec`, before list and non-null. */
   const oneOf = (where: string, spec: Spec, input: boolean): string => {
-    if (spec.const !== undefined)
-      return SCALAR[typeof spec.const] ?? (typeof spec.const === "number" ? "Float" : json());
+    if (spec.const !== undefined) return SCALAR[typeof spec.const] ?? json();
     if (Array.isArray(spec.typeSpec)) return "String";
     const typeSpec = typeof spec.typeSpec === "string" ? spec.typeSpec : "";
     switch (spec.type) {
@@ -122,7 +121,8 @@ export function graphqlSdl(model: Model, enums: Map<string, string[]>, items: Re
   /** A union member or an operation's named schema: a struct, a primitive, an intrinsic; anything else `JSON`. */
   const namedOf = (where: string, id: string, input: boolean) => {
     if (structs.has(id)) return structRef(id, input);
-    if (primitives.has(id)) return oneOf(where, primitives.get(id) as Spec, input);
+    const primitive = primitives.get(id);
+    if (primitive) return oneOf(where, primitive, input);
     return SCALAR[id] ?? json();
   };
 

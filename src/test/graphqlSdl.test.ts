@@ -157,3 +157,24 @@ it("names a clash of type names, an unknown enum and a schema the model lacks", 
     'get.input: "nothing" is no struct, primitive or schema of functions.json'
   );
 });
+
+it("types a const by its value, and a union of a primitive and its own type as that type", () => {
+  const sdl = graphqlSdl(
+    model(
+      {
+        flag: {
+          fields: [
+            { id: "on", const: true },
+            { id: "level", const: 2 },
+            { id: "shape", const: { a: 1 } },
+            { id: "size", type: "union", typeSpec: "count|int" },
+          ],
+        },
+      },
+      [{ id: "count", type: "int" }]
+    ),
+    enums,
+    [{ id: "get", effect: "read", input: { type: "null" }, output: "flag" }]
+  );
+  expect(sdl).toContain("type Flag {\n  on: Boolean\n  level: Float\n  shape: JSON\n  size: Int\n}");
+});
