@@ -4,6 +4,9 @@
   "private": true,
   "description": "The project model generator: turns a project's `.meta` data into its enum, form, string and Zod modules",
   "type": "module",
+  "imports": {
+    "#*": "./*"
+  },
   "bin": {
     "arrmatura-meta": "bin/index.ts"
   },
@@ -13,7 +16,8 @@
   "scripts": {
     "check:deps": "arrmatura-support check-deps",
     "check:folders": "arrmatura-support check-folder-structure",
-    "gates": "npm run check:deps && npm run check:folders && npm run typecheck && npm run lint && npm run test",
+    "check:imports": "arrmatura-support check-imports",
+    "gates": "npm run check:imports && npm run check:deps && npm run check:folders && npm run typecheck && npm run lint && npm run test",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "typecheck": "tsc",

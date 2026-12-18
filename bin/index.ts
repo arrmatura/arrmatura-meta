@@ -2,7 +2,7 @@
 
 import { parseArgs } from "node:util";
 import { generateFromJsonFiles } from "arrmatura-host/files";
-import { generateMeta } from "../src/generateMeta.ts";
+import { generateMeta } from "#src/generateMeta.ts";
 
 // `arrmatura-meta [outDir] [--meta=<dir>] [--overlay=<lang>] [--watch]`:
 //   arrmatura-meta
