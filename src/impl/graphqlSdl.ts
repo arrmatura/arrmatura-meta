@@ -24,7 +24,7 @@ const described = (note: unknown, indent = "") => (note ? [`${indent}${JSON.stri
  * any other of `Mutation`, its input the one argument `input`, its output its type. A struct is an object `type` as an
  * output and an `input` type (`<Name>Input`, `<Name>` when it ends in `Input`) as an input; an enum of `.meta/enums` is a GraphQL `enum` when every value is
  * a GraphQL name, else `String`. What GraphQL cannot type (a union of different types, a map, an open record, a code
- * schema, `null`, `unknown`, a struct without fields) is the scalar `JSON`. An input field is non-null when `required`
+ * schema, `null`, `unknown`, a struct without fields, an open struct as an input) is the scalar `JSON`. An input field is non-null when `required`
  * with no `default`; every output is nullable, so one row that breaks the model nulls its field, not the reply.
  *
  * @param model The structs, primitives and code schemas the operations name.
@@ -74,9 +74,17 @@ export function graphqlSdl(model: Model, enums: Map<string, string[]>, items: Re
     return name;
   };
 
+  /** A struct that keeps unknown keys: `loose`, a `catchall`, or a parent's, unless `strict` (as Zod's `extend`). */
+  const isOpen = (id: string): boolean => {
+    const struct = structs.get(id);
+    if (!struct || struct.strict) return false;
+    return !!(struct.loose || struct.catchall || (struct.extends && isOpen(struct.extends)));
+  };
+
   const structRef = (id: string, input: boolean): string => {
     const fields = fieldsOf(id);
-    if (!fields.length) return json();
+    // A GraphQL input object takes its fields only, so an open struct's other keys could not be sent.
+    if (!fields.length || (input && isOpen(id))) return json();
     const name = `${capitalize(id)}${input && !id.endsWith("Input") ? "Input" : ""}`;
     if (!claim(name, `struct ${id}${input ? " (input)" : ""}`)) return name;
     const block: string[] = [];

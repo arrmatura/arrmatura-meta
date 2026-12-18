@@ -38,7 +38,7 @@ An API with `"graphql": true` also gets `api-<name>.graphql`, the GraphQL SDL of
 - An operation with `effect: "read"` is a field of `Query`; any other is a field of `Mutation`. Its input is the one argument `input`, non-null when the input struct has a `required` field; `{ "type": "null" }` takes no argument.
 - A struct is a `type` as an output and an `input` type `<Name>Input` as an input (`<Name>` when it already ends in `Input`), with `extends`, `pick`, `partial` and `$off` applied. The `description` and the fields' `hint` become GraphQL descriptions.
 - An enum of `.meta/enums` is a GraphQL `enum` when every value is a GraphQL name; otherwise it is `String` (`conduit-pipe` is no name).
-- The scalar `JSON` stands for what GraphQL cannot type: a union of different types, `isMap`, `null`, `unknown`, a code schema, a struct without fields.
+- The scalar `JSON` stands for what GraphQL cannot type: a union of different types, `isMap`, `null`, `unknown`, a code schema, a struct without fields. An open struct (`loose`, `catchall`, or a parent's, unless `strict`) is `JSON` as an input, since a GraphQL input object takes its own fields only; as an output it is its type.
 - An input field is non-null when `required` with no `default`. Every output is nullable, so one row that breaks the model nulls its field, not the whole reply.
 - Two sources that would share one GraphQL name throw, as does an operation id that is no GraphQL name.
 

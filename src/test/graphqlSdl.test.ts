@@ -118,6 +118,24 @@ it("types a self-referencing struct, and a fieldless struct or code schema as JS
   expect(() => buildSchema(sdl)).not.toThrow();
 });
 
+it("takes an open struct as JSON in, and as its type out", () => {
+  const sdl = graphqlSdl(
+    model({
+      row: { loose: true, fields: [{ id: "store", required: true }] },
+      child: { extends: "row", fields: [{ id: "id" }] },
+      closed: { extends: "row", strict: true, fields: [{ id: "id" }] },
+    }),
+    enums,
+    [
+      { id: "save", input: "child", output: "row" },
+      { id: "put", input: "closed", output: { type: "null" } },
+    ]
+  );
+  expect(sdl).toContain("save(input: JSON!): Row");
+  expect(sdl).toContain("put(input: ClosedInput!): JSON");
+  expect(sdl).toContain("type Row {\n  store: String\n}");
+});
+
 it("adds no second Input to an input struct's name", () => {
   const sdl = graphqlSdl(model({ getInput: { fields: [{ id: "id" }] } }), enums, [
     { id: "get", effect: "read", input: "getInput", output: { type: "null" } },
