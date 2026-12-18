@@ -15,9 +15,6 @@ import { writeGenerated } from "./writeGenerated.ts";
 /** An object key, quoted unless it is an identifier. */
 const key = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name));
 
-/** `text` as the body of a template literal: its backslashes, backticks and `${` escaped. */
-const templateText = (text: string) => text.replace(/[\\`]|\$\{/g, (match) => `\\${match}`);
-
 /** The names of the `{name}` and `{+name}` segments of a route. */
 const pathParams = (path: unknown) =>
   typeof path === "string" ? [...path.matchAll(/\{\+?(\w+)\}/g)].map(([, param]) => param ?? "") : [];
@@ -41,8 +38,8 @@ const paramsOf = (file: string, data: unknown): Spec[] | undefined => {
  * Each module also types its operations: `T<Name>Operation`, their names, and `<Name>Operations`, one handler per
  * operation, its parsed input in and its reply out. An API's `params` (specs, each with `id`) are the `{name}`
  * segments its routes share: `Z<Name>Params` (a `z.object` of them) and `T<Name>Params`; a route segment it lacks
- * throws. An API with `"graphql": true` also gets `api-<name>-sdl.ts`: `<NAME>_SDL`, the GraphQL schema of its
- * operations (`graphqlSdl`).
+ * throws. An API with `"graphql": true` also gets `api-<name>.graphql`, the GraphQL schema of its operations
+ * (`graphqlSdl`), which a project imports as text; it is no module, so the barrel leaves it out.
  * Returns the names of the modules it wrote.
  *
  * @param sourceDir The folder of `.json` APIs, scanned flat.
@@ -132,19 +129,15 @@ export function generateApis({
       ),
       count: items.length,
     });
-    if (isRecord(data) && data.graphql === true) {
-      names.push(`api-${name}-sdl`);
+    if (isRecord(data) && data.graphql === true)
       writeGenerated({
         kind: "graphql",
         sources: [`${sourceDir}/${name}.json`],
-        outFile: posix.join(outDir, `api-${name}-sdl.ts`),
-        body: [
-          `/** The GraphQL schema of \`${NAME}\` (\`api-${name}.ts\`). */`,
-          `export const ${NAME}_SDL = \`${templateText(graphqlSdl(model, enumValues, items))}\n\`;`,
-        ].join("\n"),
+        outFile: posix.join(outDir, `api-${name}.graphql`),
+        comment: "#",
+        body: graphqlSdl(model, enumValues, items),
         count: items.length,
       });
-    }
   }
   return names;
 }
