@@ -48,7 +48,7 @@ An API with `"graphql": true` also gets `api-<name>.graphql`, the GraphQL SDL of
 | `--overlay=<lang>` | Writes that language's overlay of `enums`, `forms` and `strings` as `<lang>.<module>.ts`: only the `<key>:<lang>` translations, rows matched by `id`. |
 | `--watch` | Regenerates on every `.json` change under the model folder; a broken file is reported and the watch goes on. |
 
-How a project wires and edits it, and the gotchas: the `arrmatura-web` skill's [metadata.md](../arrmatura-web/skills/arrmatura-web/docs/metadata.md).
+How a project wires and edits it, and the gotchas: the `arrmatura-web` skill's [metadata.md](../../extensions/arrmatura-web-plugin/skills/arrmatura-web/docs/metadata.md).
 
 ## Gates
 
