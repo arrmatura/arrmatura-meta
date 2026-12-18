@@ -10,10 +10,9 @@ import { graphqlSdl } from "./graphqlSdl.ts";
 import { importLines } from "./importLines.ts";
 import { itemsSource } from "./itemsSource.ts";
 import { readModel } from "./readModel.ts";
+import { sourceKey } from "./sourceKey.ts";
 import { writeGenerated } from "./writeGenerated.ts";
-
-/** An object key, quoted unless it is an identifier. */
-const key = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name));
+import { zodExport } from "./zodExport.ts";
 
 /** The names of the `{name}` and `{+name}` segments of a route. */
 const pathParams = (path: unknown) =>
@@ -86,8 +85,8 @@ export function generateApis({
       if (missing) throw new Error(`${name}.json: ${id}: path param "${missing}" is not in "params"`);
       return [
         ...docLines(note, { indent: "  " }),
-        `  ${key(id)}: {`,
-        ...Object.entries(own).map(([field, value]) => `    ${key(field)}: ${JSON.stringify(value)},`),
+        `  ${sourceKey(id)}: {`,
+        ...Object.entries(own).map(([field, value]) => `    ${sourceKey(field)}: ${JSON.stringify(value)},`),
         `    input: ${schema(`${name}.${id}.input`, input)},`,
         `    output: ${schema(`${name}.${id}.output`, output)},`,
         "  },",
@@ -95,6 +94,7 @@ export function generateApis({
     });
     const NAME = constName(name);
     const Name = capitalize(name);
+    const paramLine = (spec: Spec) => `  ${sourceKey(spec.id)}: ${specExpr(`${name}.params.${spec.id}`, spec, true)},`;
     const typeLines = [
       "",
       `/** The name of an operation of \`${NAME}\`. */`,
@@ -110,11 +110,7 @@ export function generateApis({
         ? [
             "",
             `/** The \`{name}\` segments the routes of \`${NAME}\` share. */`,
-            `export const Z${Name}Params = z.object({`,
-            ...params.map((spec) => `  ${key(spec.id)}: ${specExpr(`${name}.params.${spec.id}`, spec, true)},`),
-            "});",
-            "",
-            `export type T${Name}Params = z.infer<typeof Z${Name}Params>;`,
+            ...zodExport(`${name}Params`, ["z.object({", ...params.map(paramLine), "})"].join("\n")),
           ]
         : []),
     ];

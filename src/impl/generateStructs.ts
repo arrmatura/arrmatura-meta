@@ -6,8 +6,7 @@ import { docLines } from "./docLines.ts";
 import { importLines } from "./importLines.ts";
 import { readModel } from "./readModel.ts";
 import { writeGenerated } from "./writeGenerated.ts";
-
-const typed = (exported: string) => ["", `export type T${exported.slice(1)} = z.infer<typeof ${exported}>;`];
+import { zodExport } from "./zodExport.ts";
 
 /** The ids a spec names: its type, its union members, its `refine` checks. */
 const namesOf = (spec: Spec) => [
@@ -46,8 +45,7 @@ export function generateStructs({
 
   const primitiveLines = (primitive: Spec) => [
     ...docLines(primitive.$comment),
-    `export const Z${capitalize(primitive.id)} = ${specExpr(`primitive ${primitive.id}`, primitive, false)};`,
-    ...typed(`Z${capitalize(primitive.id)}`),
+    ...zodExport(primitive.id, specExpr(`primitive ${primitive.id}`, primitive, false)),
   ];
 
   const structLines = (name: string, struct: Struct) => {
@@ -68,10 +66,8 @@ export function generateStructs({
       struct.catchall ? `.catchall(${unionPart(`${name}.catchall`, struct.catchall)})` : "",
       struct.title ? `.meta(${JSON.stringify({ title: struct.title, description: struct.description })})` : "",
     ].join("");
-    const open = body.length
-      ? [`export const Z${capitalize(name)} = ${head}({`, ...body, `})${tail};`]
-      : [`export const Z${capitalize(name)} = ${head}({})${tail};`];
-    return [...docLines(struct.description), ...open, ...typed(`Z${capitalize(name)}`)];
+    const shape = body.length ? ["{", ...body, "}"].join("\n") : "{}";
+    return [...docLines(struct.description), ...zodExport(name, `${head}(${shape})${tail}`)];
   };
 
   const blocks: string[][] = [];

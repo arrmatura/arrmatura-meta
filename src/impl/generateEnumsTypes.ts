@@ -1,8 +1,8 @@
 import { readJsonFiles } from "arrmatura-host/files";
-import { capitalize } from "ultimus";
 import { docLines } from "./docLines.ts";
 import { itemsSource } from "./itemsSource.ts";
 import { writeGenerated } from "./writeGenerated.ts";
+import { zodExport } from "./zodExport.ts";
 
 const enumTypeSource = (name: string, data: unknown) => {
   const source = itemsSource(`${name}.json`, data);
@@ -10,13 +10,7 @@ const enumTypeSource = (name: string, data: unknown) => {
     if (typeof id !== "string") throw new Error(`${name}.json: every item needs a string "id"`);
     return JSON.stringify(id);
   });
-  const Name = capitalize(name);
-  return [
-    ...docLines(source.$comment),
-    `export const Z${Name} = z.enum([${ids.join(", ")}]);`,
-    "",
-    `export type T${Name} = z.infer<typeof Z${Name}>;`,
-  ].join("\n");
+  return [...docLines(source.$comment), ...zodExport(name, `z.enum([${ids.join(", ")}])`)].join("\n");
 };
 
 /**

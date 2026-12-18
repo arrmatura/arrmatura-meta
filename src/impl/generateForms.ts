@@ -1,5 +1,6 @@
 import { readJsonFiles } from "arrmatura-host/files";
 import { docLines } from "./docLines.ts";
+import { sourceKey } from "./sourceKey.ts";
 import { writeGenerated } from "./writeGenerated.ts";
 
 /**
@@ -19,7 +20,7 @@ type FormSource = {
 /** `{ id: "x", name: "y" }` — a flat object literal on one line, keys unquoted where they can be. */
 const literal = (entries: Record<string, unknown>) =>
   `{ ${Object.entries(entries)
-    .map(([key, value]) => `${/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)}: ${JSON.stringify(value)}`)
+    .map(([key, value]) => `${sourceKey(key)}: ${JSON.stringify(value)}`)
     .join(", ")} }`;
 
 const fieldLines = ({ $comment, $off, ...field }: Record<string, unknown>) => [
