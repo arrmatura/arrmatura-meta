@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { posix } from "node:path";
 import { readJsonFiles } from "arrmatura-host/files";
 import { capitalize, isRecord } from "ultimus";
@@ -5,6 +6,7 @@ import type { Spec } from "../types.ts";
 import { constName } from "./constName.ts";
 import { createSpecCompiler } from "./createSpecCompiler.ts";
 import { docLines } from "./docLines.ts";
+import { graphqlSdl } from "./graphqlSdl.ts";
 import { importLines } from "./importLines.ts";
 import { itemsSource } from "./itemsSource.ts";
 import { readModel } from "./readModel.ts";
@@ -12,6 +14,9 @@ import { writeGenerated } from "./writeGenerated.ts";
 
 /** An object key, quoted unless it is an identifier. */
 const key = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name));
+
+/** `text` as the body of a template literal: its backslashes, backticks and `${` escaped. */
+const templateText = (text: string) => text.replace(/[\\`]|\$\{/g, (match) => `\\${match}`);
 
 /** The names of the `{name}` and `{+name}` segments of a route. */
 const pathParams = (path: unknown) =>
@@ -36,10 +41,13 @@ const paramsOf = (file: string, data: unknown): Spec[] | undefined => {
  * Each module also types its operations: `T<Name>Operation`, their names, and `<Name>Operations`, one handler per
  * operation, its parsed input in and its reply out. An API's `params` (specs, each with `id`) are the `{name}`
  * segments its routes share: `Z<Name>Params` (a `z.object` of them) and `T<Name>Params`; a route segment it lacks
- * throws. Returns the names of the modules it wrote.
+ * throws. An API with `"graphql": true` also gets `api-<name>-sdl.ts`: `<NAME>_SDL`, the GraphQL schema of its
+ * operations (`graphqlSdl`).
+ * Returns the names of the modules it wrote.
  *
  * @param sourceDir The folder of `.json` APIs, scanned flat.
  * @param structsDir, primitivesFile, functionsFile The model the schemas name (`readModel`).
+ * @param enumsDir The `.meta/enums` folder, whose values the GraphQL enums take; none when it does not exist.
  * @param outDir The folder of the modules; the struct module `structs.ts` and the enum module `enums-types.ts` sit there.
  */
 export function generateApis({
@@ -47,15 +55,23 @@ export function generateApis({
   structsDir,
   primitivesFile,
   functionsFile,
+  enumsDir,
   outDir,
 }: {
   sourceDir: string;
   structsDir: string;
   primitivesFile: string;
   functionsFile: string;
+  enumsDir: string;
   outDir: string;
 }) {
   const model = readModel({ structsDir, primitivesFile, functionsFile });
+  const enumValues = new Map(
+    (existsSync(enumsDir) ? readJsonFiles(enumsDir) : []).map(([name, data]) => [
+      name,
+      itemsSource(`${name}.json`, data).items.map(({ id }) => String(id)),
+    ])
+  );
   const names: string[] = [];
   for (const [name, data] of readJsonFiles(sourceDir)) {
     names.push(`api-${name}`);
@@ -116,6 +132,19 @@ export function generateApis({
       ),
       count: items.length,
     });
+    if (isRecord(data) && data.graphql === true) {
+      names.push(`api-${name}-sdl`);
+      writeGenerated({
+        kind: "graphql",
+        sources: [`${sourceDir}/${name}.json`],
+        outFile: posix.join(outDir, `api-${name}-sdl.ts`),
+        body: [
+          `/** The GraphQL schema of \`${NAME}\` (\`api-${name}.ts\`). */`,
+          `export const ${NAME}_SDL = \`${templateText(graphqlSdl(model, enumValues, items))}\n\`;`,
+        ].join("\n"),
+        count: items.length,
+      });
+    }
   }
   return names;
 }

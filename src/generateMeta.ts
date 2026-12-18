@@ -17,7 +17,7 @@ import { generateStructs } from "./impl/generateStructs.ts";
  * | `forms/` | `forms.ts` (`forms.<name>`, typed by `FormField` of `arrmatura-meta`) |
  * | `strings/` | `strings.ts` (one `export const <area>` per file) |
  * | `structs/`, `primitives.json`, `functions.json` | `structs.ts` (`Z<Name>` / `T<Name>`) |
- * | `apis/` | `api-<name>.ts` per API (`export const <NAME>`: each operation and its schemas) |
+ * | `apis/` | `api-<name>.ts` per API (`export const <NAME>`: each operation and its schemas; with `"graphql": true`, `api-<name>-sdl.ts` (`<NAME>_SDL`, its GraphQL schema)) |
  * | all of the above | `index.ts`, the barrel: `export *` of each module |
  *
  * The Zod modules import `zod`, which the project provides. With `lang`, it writes that language's overlay of the translatable ones (enums, forms, strings) as
@@ -46,6 +46,7 @@ export function generateMeta({ metaDir, outDir, lang }: { metaDir: string; outDi
         structsDir: source("structs"),
         primitivesFile: source("primitives.json"),
         functionsFile: source("functions.json"),
+        enumsDir: source("enums"),
         outDir,
       })
     : [];

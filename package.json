@@ -28,6 +28,7 @@
     "@biomejs/biome": "^2.6.10",
     "@types/bun": "^1.4.5",
     "arrmatura-support": "file:../arrmatura-support",
+    "graphql": "^16.15.0",
     "typescript": "5.9.3"
   }
 }

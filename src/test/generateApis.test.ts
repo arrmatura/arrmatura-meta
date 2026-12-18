@@ -28,6 +28,7 @@ const run = () =>
     structsDir: join(root, "structs"),
     primitivesFile: join(root, "primitives.json"),
     functionsFile: join(root, "functions.json"),
+    enumsDir: join(root, "enums"),
     outDir: join(root, "out"),
   });
 
@@ -81,4 +82,20 @@ it("writes the shared route params of an API, and names a route segment it lacks
   expect(run).toThrow('items.params.kind: a typeSpec list needs type "enum"');
   put("apis/items.json", { params: [{ type: "string" }], items });
   expect(run).toThrow('items.json: expected "params": [{ "id": … }, …]');
+});
+
+it("writes the GraphQL schema of an API that asks for it to its own module", async () => {
+  put("enums/status.json", { items: [{ id: "open" }, { id: "done" }] });
+  const hint = 'The `status`, "quoted", ${x} \\ end';
+  put("structs/job.json", { fields: [{ id: "status", type: "enum", typeSpec: "status", hint }] });
+  const items = [{ id: "getJob", effect: "read", input: { type: "null" }, output: "job" }];
+  put("apis/jobs.json", { graphql: true, items });
+  put("apis/rest.json", { items });
+  expect(run()).toEqual(["api-jobs", "api-jobs-sdl", "api-rest"]);
+  const { JOBS_SDL } = await import(join(root, "out/api-jobs-sdl.ts"));
+  expect(JOBS_SDL).toBe(
+    `type Query {\n  getJob: Job\n}\n\ntype Job {\n  ${JSON.stringify(hint)}\n  status: Status\n}\n\nenum Status {\n  open\n  done\n}\n`
+  );
+  expect(read("out/api-jobs.ts")).not.toContain("_SDL");
+  expect(() => read("out/api-rest-sdl.ts")).toThrow();
 });
