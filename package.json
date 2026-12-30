@@ -14,11 +14,8 @@
     ".": "./index.ts"
   },
   "scripts": {
-    "check:deps": "arrmatura-support check-deps",
-    "check:folders": "arrmatura-support check-folder-structure",
-    "check:imports": "arrmatura-support check-imports",
-    "check:paths": "arrmatura-support check-paths",
-    "gates": "npm run check:imports && npm run check:paths && npm run check:deps && npm run check:folders && npm run typecheck && npm run lint && npm run test",
+    "check:shared": "arrmatura-support check",
+    "gates": "npm run check:shared && npm run typecheck && npm run lint && npm run test",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "typecheck": "tsc",
