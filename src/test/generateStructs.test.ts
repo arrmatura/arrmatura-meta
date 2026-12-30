@@ -1,33 +1,16 @@
-import { afterEach, beforeEach, expect, it, vi } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { expect, it } from "bun:test";
+import { rmSync } from "node:fs";
 import { generateStructs } from "../impl/generateStructs.ts";
+import { useTempProject } from "./impl/useTempProject.ts";
 
-let root = "";
-const put = (path: string, data: unknown) => {
-  const file = join(root, path);
-  mkdirSync(join(file, ".."), { recursive: true });
-  writeFileSync(file, typeof data === "string" ? data : JSON.stringify(data));
-};
-const read = (path: string) => readFileSync(join(root, path), "utf8");
-
-beforeEach(() => {
-  vi.spyOn(console, "log").mockImplementation(() => {});
-  root = mkdtempSync(join(tmpdir(), "generateStructs-"));
-});
-
-afterEach(() => {
-  rmSync(root, { recursive: true, force: true });
-  vi.restoreAllMocks();
-});
+const { path, put, read } = useTempProject();
 
 const run = () =>
   generateStructs({
-    sourceDir: join(root, "structs"),
-    primitivesFile: join(root, "primitives.json"),
-    functionsFile: join(root, "functions.json"),
-    outFile: join(root, "out/structs.ts"),
+    sourceDir: path("structs"),
+    primitivesFile: path("primitives.json"),
+    functionsFile: path("functions.json"),
+    outFile: path("out/structs.ts"),
   });
 
 it("writes a struct and its type, a primitive first when the struct names it", () => {
@@ -61,7 +44,7 @@ it("refuses a cycle and an unknown parent", () => {
   put("structs/a.json", { extends: "b", fields: [] });
   put("structs/b.json", { extends: "a", fields: [] });
   expect(run).toThrow("a cycle");
-  rmSync(join(root, "structs/b.json"));
+  rmSync(path("structs/b.json"));
   expect(run).toThrow('a: extends no struct "b"');
 });
 
@@ -77,5 +60,5 @@ it("pipes a refine step that names a primitive, and writes a fieldless struct", 
 
 it("names a model file that is not JSON, with the parser's message", () => {
   put("primitives.json", "{");
-  expect(run).toThrow(`${join(root, "primitives.json")}: JSON Parse error`);
+  expect(run).toThrow(`${path("primitives.json")}: JSON Parse error`);
 });
