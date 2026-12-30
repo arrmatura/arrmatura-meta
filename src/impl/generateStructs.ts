@@ -93,7 +93,7 @@ export function generateStructs({
     kind: "structs",
     sources: [`${sourceDir}/*.json`, primitivesFile, functionsFile],
     outFile,
-    body: `${importLines({ functions, code, zod: true, enums })}\n\n${blocks.map((lines) => lines.join("\n")).join("\n\n")}`,
+    body: `${importLines({ functions, code, enums })}\n\n${blocks.map((lines) => lines.join("\n")).join("\n\n")}`,
     count: `${primitives.size} + ${structs.size}`,
   });
 }

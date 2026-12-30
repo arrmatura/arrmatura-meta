@@ -115,7 +115,7 @@ export function generateApis({
         : []),
     ];
     const body = lines.join("\n");
-    const imports = importLines({ functions: model.functions, code, zod: true, enums, refs });
+    const imports = importLines({ functions: model.functions, code, enums, refs });
     writeGenerated({
       kind: "apis",
       sources: [`${sourceDir}/${name}.json`],

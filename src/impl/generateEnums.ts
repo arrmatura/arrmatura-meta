@@ -9,7 +9,7 @@ const enumRowSource = (name: string, data: unknown) => {
   const source = itemsSource(`${name}.json`, data);
   return [
     ...docLines(source.$comment, { line: true }),
-    `export const ${constName(name)}_ENUM = ${jsonSource(source.items as never)} as const;`,
+    `export const ${constName(name)}_ENUM = ${jsonSource(source.items)} as const;`,
   ].join("\n");
 };
 

@@ -17,6 +17,6 @@ export function generateStrings({ sourceDir, outFile, lang }: { sourceDir: strin
   for (const [name, area] of areas) {
     if (!isRecord(area)) throw new Error(`${name}.json: expected an object`);
   }
-  const body = areas.map(([name, area]) => `export const ${name} = ${jsonSource(area as never)};`).join("\n\n");
+  const body = areas.map(([name, area]) => `export const ${name} = ${jsonSource(area)};`).join("\n\n");
   writeGenerated({ kind: "strings", sources: [`${sourceDir}/*.json`], outFile, lang, body, count: areas.length });
 }
